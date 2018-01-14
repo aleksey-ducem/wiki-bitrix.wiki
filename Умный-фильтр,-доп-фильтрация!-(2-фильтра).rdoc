@@ -1,0 +1,42 @@
+Материал взят: https://dev.1c-bitrix.ru/support/forum/forum6/topic83925/index.php?current_fieldset=SOCSERV
+
+Правим component.php умного фильтра. Но! Сначала локализируем наш компонент, чтобы не навредить никому.
+1. Создадим директорию /local/components/custom/ (где custom может иметь любое название, на ваше усмотрение)
+2. Скопируем в папку components папку умного фильтра из папки /bitrix/component/bitrix/catalog.smart.filter/, у нас получится /local/component/custom/catalog.smart.filter/
+3. Если мы используем свой шаблон умного фильтра, то его стоит перенести из папки где он находится в папку /local/templates/custom/catalog.smart.filter/my_temlate 
+4. Добавляем несколько строк кода, а именно:
+Находим где $arResult["FACET_FILTER"] присваивается массив, вставим после этого действия:
+Код
+(({
+//Управление пре-фильтрацией (c включенным фасетом)
+if(is_array($this->arParams['CUSTOM_FILTER'])){
+    foreach($this->arParams['CUSTOM_FILTER'] as $key=>$value){
+        $arResult["FACET_FILTER"][$key]= $value;
+    }
+}
+}))
+Находим, где объявляется переменная $arElementFilter в component.php и после неё давайте вставим вот это:
+Код
+(({
+//Управление пре-фильтрацией (c отключенным фасетом)
+if(is_array($this->arParams['CUSTOM_FILTER'])){
+    foreach($this->arParams['CUSTOM_FILTER'] as $key=>$value){
+        $arElementFilter[$key]= $value;
+    }
+}
+}))
+Теперь мы просто можем поместить фильтр, (пусть даже обычный arrFilter) на вход, при вызове компонента
+Код
+
+(({
+$APPLICATION->IncludeComponent(custom:catalog.smart.filter
+...
+"CUSTOM_FILTER"=>array(
+    "!=PROPERTY_STATUS_VALUE"=>'Продан',
+),
+...
+),false);?>}))
+
+Готово, фильтр подхватывает и исключает ненужные значения, например цену.
+Опять же это может пригодиться если у вас редакция без интернет-магазина, а нужно срочно реализовать на сайте что-то похожее.
+Поправьте если где что-то не учел. Спасибо!
